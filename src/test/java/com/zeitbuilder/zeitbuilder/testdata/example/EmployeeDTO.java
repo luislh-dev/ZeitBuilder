@@ -8,49 +8,85 @@ public class EmployeeDTO extends PersonDTO {
     public EmployeeDTO() {
     }
 
-    protected EmployeeDTO(Builder<?, ?> builder) {
+    protected EmployeeDTO(EmployeeDTOBuilder builder) {
         super(builder);
         this.employeeId = builder.employeeId;
         this.department = builder.department;
         this.salary = builder.salary;
     }
 
-    public static Builder<?, ?> builder() {
-        return new EmployeeDTOBuilderImpl();
+    public static EmployeeDTOBuilder builder() {
+        return new EmployeeDTOBuilder();
     }
 
-    public Builder<?, ?> toBuilder() {
-        return new EmployeeDTOBuilderImpl().employeeId(this.employeeId).department(this.department).salary(this.salary);
+    @Override
+    public EmployeeDTOBuilder toBuilder() {
+        return new EmployeeDTOBuilder(this);
     }
 
-    public static abstract class Builder<C extends EmployeeDTO, B extends Builder<C, B>> extends PersonDTO.Builder<C, B> {
+    public String getEmployeeId() {
+        return employeeId;
+    }
+
+    public String getDepartment() {
+        return department;
+    }
+
+    public double getSalary() {
+        return salary;
+    }
+
+    public static class EmployeeDTOBuilder extends PersonDTOBuilder {
         private String employeeId;
         private String department;
         private double salary;
 
-        public B employeeId(String employeeId) {
+        public EmployeeDTOBuilder() {
+        }
+
+        protected EmployeeDTOBuilder(EmployeeDTO source) {
+            super(source);
+            this.employeeId = source.employeeId;
+            this.department = source.department;
+            this.salary = source.salary;
+        }
+
+        public EmployeeDTOBuilder employeeId(String employeeId) {
             this.employeeId = employeeId;
-            return self();
+            return this;
         }
 
-        public B department(String department) {
+        public EmployeeDTOBuilder department(String department) {
             this.department = department;
-            return self();
+            return this;
         }
 
-        public B salary(double salary) {
+        public EmployeeDTOBuilder salary(double salary) {
             this.salary = salary;
-            return self();
+            return this;
         }
 
-        protected abstract B self();
-
-        public abstract C build();
-    }
-
-    private static final class EmployeeDTOBuilderImpl extends Builder<EmployeeDTO, EmployeeDTOBuilderImpl> {
         @Override
-        protected EmployeeDTOBuilderImpl self() {
+        public EmployeeDTOBuilder id(String id) {
+            super.id(id);
+            return this;
+        }
+
+        @Override
+        public EmployeeDTOBuilder firstName(String firstName) {
+            super.firstName(firstName);
+            return this;
+        }
+
+        @Override
+        public EmployeeDTOBuilder lastName(String lastName) {
+            super.lastName(lastName);
+            return this;
+        }
+
+        @Override
+        public EmployeeDTOBuilder email(String email) {
+            super.email(email);
             return this;
         }
 
@@ -60,4 +96,3 @@ public class EmployeeDTO extends PersonDTO {
         }
     }
 }
-

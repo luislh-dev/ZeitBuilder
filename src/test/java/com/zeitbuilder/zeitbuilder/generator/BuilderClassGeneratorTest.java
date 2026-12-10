@@ -250,23 +250,22 @@ public class BuilderClassGeneratorTest extends BasePlatformTestCase {
 		);
 
 		PsiClass[] innerClasses = psiClass.getInnerClasses();
-		assertEquals(2, innerClasses.length); // Abstract Builder and Impl Builder
-
-		boolean hasAbstractBuilder = Arrays.stream(innerClasses).anyMatch(c -> "Builder".equals(c.getName()));
-		boolean hasImplBuilder = Arrays.stream(innerClasses).anyMatch(c -> "EmployeeBuilderImpl".equals(c.getName()));
-		assertTrue("Missing abstract Builder class", hasAbstractBuilder);
-		assertTrue("Missing Impl Builder class", hasImplBuilder);
+		assertEquals(1, innerClasses.length);
+		assertEquals("EmployeeBuilder", innerClasses[0].getName());
+		assertFalse("Builder must not be generic", innerClasses[0].hasTypeParameters());
+		assertFalse("Builder must stay extensible", innerClasses[0].hasModifierProperty("final"));
 
 		PsiMethod[] methods = psiClass.getMethods();
-		assertTrue("Missing builder() method", Arrays.stream(methods).anyMatch(m -> "builder".equals(m.getName())));
-		
-		// Should have protected constructor with Builder<?, ?>
-		assertTrue("Missing protected constructor taking Builder<?, ?>", Arrays.stream(methods).anyMatch(m ->
+		PsiMethod builderMethod = Arrays.stream(methods).filter(m -> "builder".equals(m.getName())).findFirst().orElseThrow();
+		assertEquals("EmployeeBuilder", builderMethod.getReturnType().getPresentableText());
+
+		assertTrue("Missing protected constructor taking EmployeeBuilder", Arrays.stream(methods).anyMatch(m ->
 				m.isConstructor() &&
 				m.hasModifierProperty("protected") &&
 				m.getParameterList().getParametersCount() == 1 &&
-				m.getParameterList().getParameters()[0].getType().getPresentableText().startsWith("Builder")
+				m.getParameterList().getParameters()[0].getType().getPresentableText().equals("EmployeeBuilder")
 		));
+		assertFalse("Parent has no builder: must not call super(builder)", psiClass.getText().contains("super(builder)"));
 
 		assertFalse("Should not have toBuilder by default", Arrays.stream(methods).anyMatch(m -> "toBuilder".equals(m.getName())));
 	}
@@ -303,13 +302,13 @@ public class BuilderClassGeneratorTest extends BasePlatformTestCase {
 		PsiFile file = myFixture.configureByText("Developer.java", testCode);
 		PsiClass psiClass = ((PsiJavaFile) file).getClasses()[0];
 
-		// First generation
+		// Primera generación
 		WriteCommandAction.runWriteCommandAction(myFixture.getProject(), () ->
 			builderClassGenerator.generateBuilder(psiClass, List.of("language"), false, com.zeitbuilder.zeitbuilder.model.HierarchyType.EXTENSIBLE)
 		);
 		long constructorsFirstGen = Arrays.stream(psiClass.getConstructors()).count();
 
-		// Second generation (simulate user regenerating the builder over the same class)
+		// Segunda generación (simula que el usuario regenera el builder sobre la misma clase)
 		WriteCommandAction.runWriteCommandAction(myFixture.getProject(), () ->
 			builderClassGenerator.generateBuilder(psiClass, List.of("language"), false, com.zeitbuilder.zeitbuilder.model.HierarchyType.EXTENSIBLE)
 		);
@@ -317,11 +316,13 @@ public class BuilderClassGeneratorTest extends BasePlatformTestCase {
 
 		assertEquals("Generating builder multiple times should properly delete the previous protected constructor",
 			constructorsFirstGen, constructorsSecondGen);
+		assertEquals("Generating builder multiple times should not duplicate the builder class",
+			1, psiClass.getInnerClasses().length);
 	}
 
-	public void testExtensibleAbstractBuilderUsesCanonicalModifierOrder() {
+	public void testExtensibleBuilderOfAbstractClassUsesCanonicalModifierOrder() {
 		String testCode = """
-            public class Developer {
+            public abstract class Developer {
                 private String language;
             }
             """;
@@ -330,17 +331,64 @@ public class BuilderClassGeneratorTest extends BasePlatformTestCase {
 		PsiClass psiClass = ((PsiJavaFile) file).getClasses()[0];
 
 		WriteCommandAction.runWriteCommandAction(myFixture.getProject(), () ->
-			builderClassGenerator.generateBuilder(psiClass, List.of("language"), false, com.zeitbuilder.zeitbuilder.model.HierarchyType.EXTENSIBLE)
+			builderClassGenerator.generateBuilder(psiClass, List.of("language"), true, com.zeitbuilder.zeitbuilder.model.HierarchyType.EXTENSIBLE)
 		);
 
-		PsiClass abstractBuilder = Arrays.stream(psiClass.getInnerClasses())
-			.filter(c -> "Builder".equals(c.getName()))
+		PsiClass builder = Arrays.stream(psiClass.getInnerClasses())
+			.filter(c -> "DeveloperBuilder".equals(c.getName()))
 			.findFirst().orElseThrow();
 
-		// Sonar java:S1124 - modifiers must follow the canonical order (abstract before static).
-		assertTrue("Abstract Builder should declare modifiers as 'abstract static'",
-			abstractBuilder.getText().contains("abstract static class Builder"));
-		assertFalse("Abstract Builder must not use 'static abstract' order",
-			abstractBuilder.getText().contains("static abstract"));
+		// Sonar java:S1124 - los modificadores deben seguir el orden canónico (abstract antes que static).
+		assertTrue("Builder of an abstract class should be declared 'public abstract static'",
+			builder.getText().contains("public abstract static class DeveloperBuilder"));
+		assertFalse("Builder must not use 'static abstract' order", builder.getText().contains("static abstract"));
+
+		// Una clase abstracta no se puede instanciar, así que no se generan métodos factoría.
+		PsiMethod[] methods = psiClass.getMethods();
+		assertFalse(Arrays.stream(methods).anyMatch(m -> "builder".equals(m.getName())));
+		assertFalse(Arrays.stream(methods).anyMatch(m -> "toBuilder".equals(m.getName())));
+	}
+
+	public void testExtensibleBuilderHierarchyUsesCovariantOverridesWithoutWildcards() {
+		String testCode = """
+            public class Employee extends Person {
+                private String department;
+            }
+            class Person {
+                private String name;
+                private int age;
+            }
+            """;
+
+		PsiFile file = myFixture.configureByText("Employee.java", testCode);
+		PsiClass employee = ((PsiJavaFile) file).getClasses()[0];
+		PsiClass person = ((PsiJavaFile) file).getClasses()[1];
+
+		// Primero se genera el padre, para que el hijo pueda extender su builder.
+		WriteCommandAction.runWriteCommandAction(myFixture.getProject(), () -> {
+			builderClassGenerator.generateBuilder(person, List.of("name", "age"), true, com.zeitbuilder.zeitbuilder.model.HierarchyType.EXTENSIBLE);
+			builderClassGenerator.generateBuilder(employee, List.of("department"), false, com.zeitbuilder.zeitbuilder.model.HierarchyType.EXTENSIBLE);
+		});
+
+		PsiClass employeeBuilder = employee.findInnerClassByName("EmployeeBuilder", false);
+		assertNotNull(employeeBuilder);
+		assertEquals("PersonBuilder", employeeBuilder.getSuperClass().getName());
+
+		// Los setters heredados se sobrescriben para devolver el builder del hijo.
+		for (String setter : List.of("name", "age", "department")) {
+			PsiMethod method = employeeBuilder.findMethodsByName(setter, false)[0];
+			assertEquals(setter, "EmployeeBuilder", method.getReturnType().getPresentableText());
+		}
+
+		// toBuilder() se hereda de Person, así que se sobrescribe aunque no se haya pedido, y el constructor
+		// de copia llama al del builder padre para conservar los campos heredados.
+		PsiMethod toBuilder = employee.findMethodsByName("toBuilder", false)[0];
+		assertEquals("EmployeeBuilder", toBuilder.getReturnType().getPresentableText());
+		assertTrue(employeeBuilder.getText().contains("super(source);"));
+		assertTrue(employee.getText().contains("super(builder);"));
+
+		String text = file.getText();
+		assertFalse("No wildcard types (Sonar S1452)", text.contains("<?"));
+		assertFalse("No @SuppressWarnings", text.contains("SuppressWarnings"));
 	}
 }

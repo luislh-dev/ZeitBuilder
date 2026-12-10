@@ -7,42 +7,91 @@ public class DeveloperDTO extends EmployeeDTO {
     public DeveloperDTO() {
     }
 
-    protected DeveloperDTO(Builder<?, ?> builder) {
+    protected DeveloperDTO(DeveloperDTOBuilder builder) {
         super(builder);
         this.programmingLanguage = builder.programmingLanguage;
         this.githubProfile = builder.githubProfile;
     }
 
-    public static Builder<?, ?> builder() {
-        return new DeveloperDTOBuilderImpl();
+    public static DeveloperDTOBuilder builder() {
+        return new DeveloperDTOBuilder();
     }
 
-    public Builder<?, ?> toBuilder() {
-        return new DeveloperDTOBuilderImpl().programmingLanguage(this.programmingLanguage).githubProfile(this.githubProfile);
+    @Override
+    public DeveloperDTOBuilder toBuilder() {
+        return new DeveloperDTOBuilder(this);
     }
 
-    public static abstract class Builder<C extends DeveloperDTO, B extends Builder<C, B>> extends EmployeeDTO.Builder<C, B> {
+    public String getProgrammingLanguage() {
+        return programmingLanguage;
+    }
+
+    public String getGithubProfile() {
+        return githubProfile;
+    }
+
+    public static class DeveloperDTOBuilder extends EmployeeDTOBuilder {
         private String programmingLanguage;
         private String githubProfile;
 
-        public B programmingLanguage(String programmingLanguage) {
+        public DeveloperDTOBuilder() {
+        }
+
+        protected DeveloperDTOBuilder(DeveloperDTO source) {
+            super(source);
+            this.programmingLanguage = source.programmingLanguage;
+            this.githubProfile = source.githubProfile;
+        }
+
+        public DeveloperDTOBuilder programmingLanguage(String programmingLanguage) {
             this.programmingLanguage = programmingLanguage;
-            return self();
+            return this;
         }
 
-        public B githubProfile(String githubProfile) {
+        public DeveloperDTOBuilder githubProfile(String githubProfile) {
             this.githubProfile = githubProfile;
-            return self();
+            return this;
         }
 
-        protected abstract B self();
-
-        public abstract C build();
-    }
-
-    private static final class DeveloperDTOBuilderImpl extends Builder<DeveloperDTO, DeveloperDTOBuilderImpl> {
         @Override
-        protected DeveloperDTOBuilderImpl self() {
+        public DeveloperDTOBuilder employeeId(String employeeId) {
+            super.employeeId(employeeId);
+            return this;
+        }
+
+        @Override
+        public DeveloperDTOBuilder department(String department) {
+            super.department(department);
+            return this;
+        }
+
+        @Override
+        public DeveloperDTOBuilder salary(double salary) {
+            super.salary(salary);
+            return this;
+        }
+
+        @Override
+        public DeveloperDTOBuilder id(String id) {
+            super.id(id);
+            return this;
+        }
+
+        @Override
+        public DeveloperDTOBuilder firstName(String firstName) {
+            super.firstName(firstName);
+            return this;
+        }
+
+        @Override
+        public DeveloperDTOBuilder lastName(String lastName) {
+            super.lastName(lastName);
+            return this;
+        }
+
+        @Override
+        public DeveloperDTOBuilder email(String email) {
+            super.email(email);
             return this;
         }
 
@@ -52,4 +101,3 @@ public class DeveloperDTO extends EmployeeDTO {
         }
     }
 }
-

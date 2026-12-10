@@ -9,62 +9,75 @@ public class PersonDTO {
     public PersonDTO() {
     }
 
-    protected PersonDTO(Builder<?, ?> builder) {
+    protected PersonDTO(PersonDTOBuilder builder) {
         this.id = builder.id;
         this.firstName = builder.firstName;
         this.lastName = builder.lastName;
         this.email = builder.email;
     }
 
-    public static Builder<?, ?> builder() {
-        return new PersonDTOBuilderImpl();
+    public static PersonDTOBuilder builder() {
+        return new PersonDTOBuilder();
     }
 
-    public Builder<?, ?> toBuilder() {
-        return new PersonDTOBuilderImpl().id(this.id).firstName(this.firstName).lastName(this.lastName).email(this.email);
+    public PersonDTOBuilder toBuilder() {
+        return new PersonDTOBuilder(this);
     }
 
-    public static abstract class Builder<C extends PersonDTO, B extends Builder<C, B>> {
+    public String getId() {
+        return id;
+    }
+
+    public String getFirstName() {
+        return firstName;
+    }
+
+    public String getLastName() {
+        return lastName;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public static class PersonDTOBuilder {
         private String id;
         private String firstName;
         private String lastName;
         private String email;
 
-        public B id(String id) {
+        public PersonDTOBuilder() {
+        }
+
+        protected PersonDTOBuilder(PersonDTO source) {
+            this.id = source.id;
+            this.firstName = source.firstName;
+            this.lastName = source.lastName;
+            this.email = source.email;
+        }
+
+        public PersonDTOBuilder id(String id) {
             this.id = id;
-            return self();
-        }
-
-        public B firstName(String firstName) {
-            this.firstName = firstName;
-            return self();
-        }
-
-        public B lastName(String lastName) {
-            this.lastName = lastName;
-            return self();
-        }
-
-        public B email(String email) {
-            this.email = email;
-            return self();
-        }
-
-        protected abstract B self();
-
-        public abstract C build();
-    }
-
-    private static final class PersonDTOBuilderImpl extends Builder<PersonDTO, PersonDTOBuilderImpl> {
-        @Override
-        protected PersonDTOBuilderImpl self() {
             return this;
         }
 
-        @Override
+        public PersonDTOBuilder firstName(String firstName) {
+            this.firstName = firstName;
+            return this;
+        }
+
+        public PersonDTOBuilder lastName(String lastName) {
+            this.lastName = lastName;
+            return this;
+        }
+
+        public PersonDTOBuilder email(String email) {
+            this.email = email;
+            return this;
+        }
+
         public PersonDTO build() {
             return new PersonDTO(this);
         }
     }
 }
-

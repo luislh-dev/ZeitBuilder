@@ -7,42 +7,91 @@ public class ManagerDTO extends EmployeeDTO {
     public ManagerDTO() {
     }
 
-    protected ManagerDTO(Builder<?, ?> builder) {
+    protected ManagerDTO(ManagerDTOBuilder builder) {
         super(builder);
         this.teamSize = builder.teamSize;
         this.budget = builder.budget;
     }
 
-    public static Builder<?, ?> builder() {
-        return new ManagerDTOBuilderImpl();
+    public static ManagerDTOBuilder builder() {
+        return new ManagerDTOBuilder();
     }
 
-    public Builder<?, ?> toBuilder() {
-        return new ManagerDTOBuilderImpl().teamSize(this.teamSize).budget(this.budget);
+    @Override
+    public ManagerDTOBuilder toBuilder() {
+        return new ManagerDTOBuilder(this);
     }
 
-    public static abstract class Builder<C extends ManagerDTO, B extends Builder<C, B>> extends EmployeeDTO.Builder<C, B> {
+    public int getTeamSize() {
+        return teamSize;
+    }
+
+    public double getBudget() {
+        return budget;
+    }
+
+    public static class ManagerDTOBuilder extends EmployeeDTOBuilder {
         private int teamSize;
         private double budget;
 
-        public B teamSize(int teamSize) {
+        public ManagerDTOBuilder() {
+        }
+
+        protected ManagerDTOBuilder(ManagerDTO source) {
+            super(source);
+            this.teamSize = source.teamSize;
+            this.budget = source.budget;
+        }
+
+        public ManagerDTOBuilder teamSize(int teamSize) {
             this.teamSize = teamSize;
-            return self();
+            return this;
         }
 
-        public B budget(double budget) {
+        public ManagerDTOBuilder budget(double budget) {
             this.budget = budget;
-            return self();
+            return this;
         }
 
-        protected abstract B self();
-
-        public abstract C build();
-    }
-
-    private static final class ManagerDTOBuilderImpl extends Builder<ManagerDTO, ManagerDTOBuilderImpl> {
         @Override
-        protected ManagerDTOBuilderImpl self() {
+        public ManagerDTOBuilder employeeId(String employeeId) {
+            super.employeeId(employeeId);
+            return this;
+        }
+
+        @Override
+        public ManagerDTOBuilder department(String department) {
+            super.department(department);
+            return this;
+        }
+
+        @Override
+        public ManagerDTOBuilder salary(double salary) {
+            super.salary(salary);
+            return this;
+        }
+
+        @Override
+        public ManagerDTOBuilder id(String id) {
+            super.id(id);
+            return this;
+        }
+
+        @Override
+        public ManagerDTOBuilder firstName(String firstName) {
+            super.firstName(firstName);
+            return this;
+        }
+
+        @Override
+        public ManagerDTOBuilder lastName(String lastName) {
+            super.lastName(lastName);
+            return this;
+        }
+
+        @Override
+        public ManagerDTOBuilder email(String email) {
+            super.email(email);
             return this;
         }
 
@@ -52,4 +101,3 @@ public class ManagerDTO extends EmployeeDTO {
         }
     }
 }
-
